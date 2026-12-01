@@ -55,7 +55,7 @@ class ToolSpec:
     description: str
     input_schema: dict[str, Any]
     hosted: bool = False
-    """``True`` for the hosted Hoja API (``hoja_issues``, ``hoja_taskUpdate``, …), ``False`` for TaskManage & co."""
+    """``True`` for the hosted Hoja API (``hoja_tasks``, ``hoja_taskUpdate``, …), ``False`` for TaskManage & co."""
 
 
 @dataclass(frozen=True)

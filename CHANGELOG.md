@@ -3,6 +3,20 @@
 All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
 
+## [0.3.0] - 2026-12-01
+
+### Fixed
+
+- Works against Hoja after the ADR-007 deploy, which deleted the Linear compatibility surface (`issue*` GraphQL names
+  and the `hoja_issue*` MCP tools) and renamed initiatives to goals. Runtime bundle from hoja-claude-plugin 0.9.2
+  (`d17f93d`), whose vendored Trebol (`fbb4c585`) publishes with `tasks`/`task`/`TaskFilter`/`taskCreate`/`taskUpdate`
+  and whose gate exempts the hosted `hoja_task*`/`hoja_goal*` read tools.
+
+### Added (from the 0.8 and 0.9 runtime)
+
+- `hoja_artifactUpload` and automatic upload of local media paths; `hoja_decisionWait` and session-bound
+  `hoja_taskDecisionCreate`.
+
 ## [0.2.0] - 2026-11-23
 
 ### Changed

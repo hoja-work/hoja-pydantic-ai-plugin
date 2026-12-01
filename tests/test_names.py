@@ -21,10 +21,10 @@ def test_host_tools_map_to_claude_names(host: str, bridged: str) -> None:
 
 
 def test_hoja_tools_get_plugin_prefixes() -> None:
-    names = ToolNames(own={"TaskManage"}, api={"hoja_issues"})
+    names = ToolNames(own={"TaskManage"}, api={"hoja_tasks"})
     assert names.bridge("TaskManage") == OWN_PREFIX + "TaskManage"
-    assert names.bridge("hoja_issues") == API_PREFIX + "hoja_issues"
-    assert names.is_hoja("hoja_issues")
+    assert names.bridge("hoja_tasks") == API_PREFIX + "hoja_tasks"
+    assert names.is_hoja("hoja_tasks")
     assert not names.is_hoja("shell")
 
 

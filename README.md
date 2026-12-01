@@ -92,7 +92,7 @@ It then creates a task with `TaskManage`, focuses it, does the work, and complet
 | **Reminders** | Completion and task-maintenance nudges reach the model through `RunContext.enqueue`, so they stay in the message history. |
 | **Auto-continue** | When the model ends its turn right after a gate block, the runtime's continuation is sent as an `asap` follow-up within its own bounded budget. It spends none of your output-retry budget. |
 | **Hoja mode** | `hoja_list`, `hoja_get`, `hoja_project` and automatic publication: one issue per coarse task, acceptance questions in the description, an evidence comment and Done on completion. |
-| **Hosted Hoja API** | The workspace's full MCP API (issues, comments, decisions, projects, cycles). Its read tools are exempt from the gate; its writes are gated. |
+| **Hosted Hoja API** | The workspace's full MCP API (tasks, comments, decisions, projects, goals, cycles). Its read tools are exempt from the gate; its writes are gated. |
 | **Session traces** | Turns, model calls with token usage, and every tool call with its outcome, as a `hoja.trace/v1` trace attached to the linked issue on completion. |
 | **Commands** | `/hoja:tasks`, `/hoja:hoja on\|off\|status`, `/hoja:trace [upload ISSUE\|path]`, `/hoja:setup`. Sent as the prompt, they are answered locally with no model call. Also `Hoja.command("tasks")`. |
 
