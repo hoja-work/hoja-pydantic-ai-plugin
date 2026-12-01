@@ -314,7 +314,7 @@ function collectIdentifiers(value, out, depth = 0) {
   }
   if (typeof value === "object") {
     for (const [k, v] of Object.entries(value)) {
-      if (k === "identifier" || k === "issueId" || k === "id" || k === "url" || k === "issue" || k === "task" || k === "comment" || k === "decision" || /^(?:issue|task|comment|decision|attachment|githubLink)[A-Z]/.test(k)) {
+      if (k === "identifier" || k === "taskId" || k === "issueId" || k === "id" || k === "url" || k === "issue" || k === "task" || k === "comment" || k === "decision" || /^(?:issue|task|comment|decision|attachment|githubLink)[A-Z]/.test(k)) {
         collectIdentifiers(v, out, depth + 1);
       }
     }
@@ -326,7 +326,7 @@ function extractTouchedIssuesFromTool(rawTool, params, outputText) {
   const found = /* @__PURE__ */ new Set();
   if (op !== "Bash" && params && typeof params === "object") {
     const p = params;
-    for (const key of ["issueId", "id", "identifier"]) {
+    for (const key of ["taskId", "issueId", "id", "identifier"]) {
       if (typeof p[key] === "string") collectIdentifiers(p[key], found);
     }
   } else if (op === "Bash" && typeof params?.command === "string") {
@@ -703,7 +703,7 @@ async function uploadFile(client, rawPath, opts = {}) {
   const done = await json(await client.hojaFetch(begin.completeUrl ?? `${client.origin}/api/uploads/${begin.id}/complete`, {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify(opts.issue ? { issueId: opts.issue, title } : {})
+    body: JSON.stringify(opts.issue ? { taskId: opts.issue, title } : {})
   }), `complete ${filename}`);
   const absoluteUrl = done.absoluteUrl ?? `${client.origin}${done.url}`;
   const contentType = String(done.contentType ?? begin.contentType ?? "");
@@ -717,7 +717,8 @@ var ARTIFACT_UPLOAD_TOOL = {
     type: "object",
     properties: {
       paths: { type: "array", items: { type: "string" }, minItems: 1, maxItems: 50, description: "Local file paths to upload." },
-      issueId: { type: "string", description: "Task identifier (e.g. HOJA-123) to attach each file to." },
+      taskId: { type: "string", description: "Task identifier (e.g. HOJA-123) to attach each file to." },
+      issueId: { type: "string", description: "Deprecated spelling of taskId, still accepted." },
       titles: { type: "array", items: { type: "string" }, description: "Optional titles, same order as paths." },
       ttlDays: { type: "integer", minimum: 1, maximum: 365, description: "Delete the files after this many days." }
     },
@@ -731,7 +732,7 @@ async function runArtifactUpload(client, args) {
   const errors = [];
   for (const [i, p] of paths.entries()) {
     try {
-      const up = await uploadFile(client, p, { issue: args.issueId, title: args.titles?.[i], ttlDays: args.ttlDays });
+      const up = await uploadFile(client, p, { issue: args.taskId ?? args.issueId, title: args.titles?.[i], ttlDays: args.ttlDays });
       results.push({ path: p, url: up.url, absoluteUrl: up.absoluteUrl, contentType: up.contentType, size: up.size, markdown: up.markdown, ...up.attachmentId ? { attachmentId: up.attachmentId } : {} });
     } catch (error) {
       errors.push(error.message);
@@ -744,7 +745,7 @@ function writesUserText(tool) {
   return /^hoja_(?:issue|task)(?:Create|Update|ReviewRequest|DecisionCreate)$|^hoja_comment(?:Create|Update)$|^hoja_projectUpdateCreate$|^hoja_knowledgeDoc(?:Create|Update)$/.test(tool);
 }
 function issueOf(args) {
-  const v = args?.issueId ?? args?.input?.issueId ?? args?.id;
+  const v = args?.taskId ?? args?.input?.taskId ?? args?.issueId ?? args?.input?.issueId ?? args?.id;
   return typeof v === "string" && /^[A-Za-z][A-Za-z0-9]*-\d+/.test(v) ? v : void 0;
 }
 async function rewriteLocalMedia(client, args) {
@@ -874,6 +875,18 @@ function hideBinding(tool) {
   const { DecisionBindingInput: _def, ...defs } = tool.inputSchema.$defs ?? {};
   return { ...tool, inputSchema: { ...tool.inputSchema, properties, ...tool.inputSchema.$defs ? { $defs: defs } : {} } };
 }
+function canonicalTaskArgs(args, acceptsTaskId = true) {
+  if (!acceptsTaskId || !args || typeof args !== "object") return args;
+  const fold = (part) => {
+    if (!part || typeof part !== "object" || Array.isArray(part) || !("issueId" in part)) return part;
+    const { issueId, ...rest } = part;
+    if (issueId === void 0 || issueId === null || issueId === "") return rest;
+    if (rest.taskId === void 0 || rest.taskId === null || rest.taskId === "") return { ...rest, taskId: issueId };
+    return String(rest.taskId).trim() === String(issueId).trim() ? rest : part;
+  };
+  const out = fold(args);
+  return out.input && typeof out.input === "object" ? { ...out, input: fold(out.input) } : out;
+}
 function createProxy(env = process.env, fetchImpl, credentials2, pluginDataDir, storageFetch, deps = {}) {
   const url = resolveMcpUrl(env);
   const token = credentials2 ? credentials2.token() : resolveHojaToken(env);
@@ -896,6 +909,7 @@ function createProxy(env = process.env, fetchImpl, credentials2, pluginDataDir, 
   const decisionApi = { origin: artifacts.origin, fetch: hojaFetch };
   const decisions = sessionDir ? new DecisionStore(sessionDir) : void 0;
   const waiterId = newWaiterId("tool");
+  const takesTaskId = /* @__PURE__ */ new Map();
   const bindingFor = (meta) => collectBinding({ host, env, dataDir: sessionDir || void 0, meta, ppid: deps.ppid, run: deps.run, home: deps.home, hostName: deps.hostName });
   async function createDecision(params, signal) {
     const { binding: _ignored, ...args } = params?.arguments ?? {};
@@ -910,7 +924,7 @@ function createProxy(env = process.env, fetchImpl, credentials2, pluginDataDir, 
     if (!binding || result?.isError) return result;
     const id = decisionIdOf(text(result));
     if (id && decisions) {
-      decisions.add({ id, sessionId: binding.sessionId, issueId: typeof args.issueId === "string" ? args.issueId : void 0, question: typeof args.question === "string" ? args.question.slice(0, 200) : void 0, transcriptPath: binding.transcriptPath });
+      decisions.add({ id, sessionId: binding.sessionId, issueId: typeof args.taskId === "string" ? args.taskId : typeof args.issueId === "string" ? args.issueId : void 0, question: typeof args.question === "string" ? args.question.slice(0, 200) : void 0, transcriptPath: binding.transcriptPath });
       if (Array.isArray(result?.content)) result.content = [...result.content, { type: "text", text: BOUND_NOTE(id) }];
     }
     return result;
@@ -977,6 +991,10 @@ function createProxy(env = process.env, fetchImpl, credentials2, pluginDataDir, 
           tools.push(...page?.tools ?? []);
           cursor = page?.nextCursor;
         } while (cursor);
+        for (const t of tools) {
+          const props = t?.inputSchema?.properties;
+          if (props && typeof props === "object") takesTaskId.set(String(t?.name), !!props.taskId || !!props.input?.properties?.taskId);
+        }
         return { tools: [ARTIFACT_UPLOAD_TOOL, DECISION_WAIT_TOOL, ...tools.map(hideBinding)] };
       } catch {
         return { tools: [] };
@@ -989,6 +1007,7 @@ function createProxy(env = process.env, fetchImpl, credentials2, pluginDataDir, 
         const name = String(params?.name ?? "");
         if (name === ARTIFACT_UPLOAD_TOOL.name) return await runArtifactUpload(artifacts, params?.arguments ?? {});
         if (name === DECISION_WAIT_TOOL.name) return await decisionWait(params, signal);
+        if (params?.arguments) params = { ...params, arguments: canonicalTaskArgs(params.arguments, takesTaskId.get(name) ?? true) };
         let notes = [];
         if (writesUserText(name) && params?.arguments) {
           const rewritten = await rewriteLocalMedia(artifacts, params.arguments);
@@ -1061,6 +1080,7 @@ function main() {
 if (process.argv[1] && /api-proxy\.(m?js|ts)$/.test(process.argv[1])) main();
 export {
   UpstreamMcp,
+  canonicalTaskArgs,
   createProxy,
   hideBinding,
   parseMessages,

@@ -3,6 +3,15 @@
 All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
 
+## [0.3.1] - 2026-12-01
+
+### Fixed
+
+- Sends only the ADR-007 P8 names (`taskId`), never the temporary `issueId` compatibility aliases Hoja keeps for
+  released clients. Runtime bundle from hoja-claude-plugin 0.9.3 (`fdab22a`), whose vendored Trebol (`1bc00640`)
+  comments with `CommentCreateInput.taskId`; trace attachment, artifact upload completion and hosted tool calls
+  (a model-sent `issueId` is forwarded as `taskId`) use the canonical name too.
+
 ## [0.3.0] - 2026-12-01
 
 ### Fixed
