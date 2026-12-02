@@ -1,10 +1,10 @@
 {
   "source": "hoja-work/hoja-claude-plugin",
-  "sourceCommit": "fdab22a68e5b121e0308a138dfae90545bd61020",
-  "sourceVersion": "0.9.3",
+  "sourceCommit": "edb8af89990abb589deae13678da7bc7865a989f",
+  "sourceVersion": "0.10.0",
   "files": {
-    "server.mjs": "a44ca22b97bfe1d750fed673c07423e1b1f0be23dce289dbc729d1c625d6b436",
-    "api-proxy.mjs": "2d6133ff69956f20e841cadf0187b4320a5bbaac1a01d8fd9df3be0a2927e011",
-    "session-start.mjs": "ff8c3ca57f4d26d5c9faf9ff1c48c0085f2d0ccaf2981077ae51c87d240c80b3"
+    "server.mjs": "74a59e8a7625d2ba120918c599558ce5f4b295d8e6bc0bded0af6e7b9348f732",
+    "api-proxy.mjs": "5ec724f27d5efd9548f08962e313778d88ea0b6bc62411c7ec2ac9d57e110f42",
+    "session-start.mjs": "e40964111948602e6e1864ea2fdd75293d09058a9cf75d19184fdfd37a141421"
   }
 }
