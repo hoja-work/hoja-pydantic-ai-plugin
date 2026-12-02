@@ -3,6 +3,14 @@
 All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
 
+## [0.4.0] - 2026-12-02
+
+### Changed
+
+- Runtime bundle from hoja-claude-plugin 0.10.0 (`edb8af8`, HOJA-1038). Filed tasks and completion comments carry a
+  brief that the Hoja app lays out, instead of an HTML page. A server that does not accept the brief refuses only the
+  artifact, and the same write is retried once without it.
+
 ## [0.3.1] - 2026-12-01
 
 ### Fixed
